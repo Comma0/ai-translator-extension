@@ -1,0 +1,414 @@
+/* AI 翻译助手 - Content Script 样式 */
+
+/* ======================== 划词翻译按钮 ======================== */
+.ait-selection-btn {
+  position: absolute;
+  z-index: 2147483646;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #4f6ef7;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(79, 110, 247, 0.4);
+  transition: transform 0.15s, background 0.15s;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  user-select: none;
+  line-height: 1;
+}
+
+.ait-selection-btn:hover {
+  background: #3b5de5;
+  transform: scale(1.15);
+}
+
+.ait-selection-btn:active {
+  transform: scale(0.95);
+}
+
+/* ======================== 翻译结果弹窗 ======================== */
+.ait-result-popup {
+  position: absolute;
+  z-index: 2147483647;
+  width: 340px;
+  max-width: calc(100vw - 16px);
+  max-height: 400px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.08);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.2s;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.ait-result-popup.ait-error {
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.ait-result-header {
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  background: #f8f9fc;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+}
+
+.ait-result-popup.ait-error .ait-result-header {
+  color: #ef4444;
+  background: #fef2f2;
+}
+
+.ait-result-body {
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #1a1a2e;
+  overflow-y: auto;
+  max-height: 200px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ait-result-orig {
+  padding: 8px 14px;
+  border-top: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+
+.ait-orig-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9ca3af;
+  margin-bottom: 4px;
+}
+
+.ait-orig-text {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 80px;
+  overflow-y: auto;
+}
+
+.ait-result-actions {
+  display: flex;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid #e5e7eb;
+  background: #f8f9fc;
+}
+
+.ait-action-btn {
+  flex: 1;
+  padding: 6px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+
+.ait-action-btn:hover {
+  background: #eef2ff;
+  border-color: #4f6ef7;
+  color: #4f6ef7;
+}
+
+.ait-close-btn:hover {
+  background: #fef2f2;
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+/* ======================== 页面内 Toast ======================== */
+.ait-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-100%);
+  z-index: 2147483647;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  opacity: 0;
+  transition: all 0.3s;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  white-space: nowrap;
+  max-width: calc(100vw - 40px);
+}
+
+.ait-toast.ait-show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+.ait-toast-info { background: #4f6ef7; }
+.ait-toast-success { background: #22c55e; }
+.ait-toast-error { background: #ef4444; }
+
+/* ======================== 翻译进度 ======================== */
+.ait-progress {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483647;
+  padding: 12px 20px;
+  background: #1a1a2e;
+  color: #fff;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  transition: opacity 0.3s, transform 0.3s;
+  max-width: calc(100vw - 40px);
+}
+
+.ait-progress.ait-success {
+  background: #16a34a;
+}
+
+.ait-progress.ait-error {
+  background: #dc2626;
+}
+
+.ait-progress.ait-hide {
+  opacity: 0;
+  transform: translateX(-50%) translateY(10px);
+}
+
+.ait-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: ait-spin 0.7s linear infinite;
+}
+
+.ait-spinner.ait-spinner-lg {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+}
+
+@keyframes ait-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ======================== 恢复原文按钮 ======================== */
+.ait-restore-btn {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 2147483647;
+  padding: 10px 18px;
+  background: #4f6ef7;
+  color: #fff;
+  border-radius: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(79, 110, 247, 0.4);
+  transition: all 0.2s;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  user-select: none;
+}
+
+.ait-restore-btn:hover {
+  background: #3b5de5;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(79, 110, 247, 0.5);
+}
+
+.ait-restore-btn:active {
+  transform: translateY(0);
+}
+
+/* ======================== 总结面板 ======================== */
+.ait-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: ait-fade-in 0.2s ease;
+}
+
+@keyframes ait-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.ait-panel-box {
+  width: 90%;
+  max-width: 560px;
+  max-height: 80vh;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: ait-slide-up 0.25s ease;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+@keyframes ait-slide-up {
+  from { opacity: 0; transform: translateY(20px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.ait-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
+  background: linear-gradient(135deg, #4f6ef7, #6d8aff);
+  color: #fff;
+}
+
+.ait-panel-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ait-panel-close {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: #fff;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.ait-panel-close:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.ait-panel-body {
+  padding: 20px;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #1a1a2e;
+}
+
+.ait-panel-body h2,
+.ait-panel-body h3,
+.ait-panel-body h4 {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  color: #1a1a2e;
+}
+
+.ait-panel-body h2 { font-size: 18px; }
+.ait-panel-body h3 { font-size: 16px; }
+.ait-panel-body h4 { font-size: 14px; }
+
+.ait-panel-body ul {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.ait-panel-body li {
+  margin-bottom: 4px;
+  list-style: disc;
+}
+
+.ait-panel-body p {
+  margin-bottom: 10px;
+}
+
+.ait-panel-body strong {
+  font-weight: 700;
+  color: #4f6ef7;
+}
+
+.ait-panel-source {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #e5e7eb;
+}
+
+.ait-panel-error .ait-panel-body {
+  color: #dc2626;
+}
+
+.ait-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 30px 0;
+  text-align: center;
+}
+
+.ait-loading p {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.ait-panel-footer {
+  padding: 12px 20px;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: flex-end;
+  background: #f8f9fc;
+}
+
+.ait-panel-btn {
+  padding: 8px 20px;
+  background: #4f6ef7;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  font-family: inherit;
+}
+
+.ait-panel-btn:hover {
+  background: #3b5de5;
+}
