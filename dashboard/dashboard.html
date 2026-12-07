@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 翻译助手 - 管理面板</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="app">
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-icon">🌐</span>
+        <div class="brand-text">
+          <h1>AI 翻译助手</h1>
+          <span>管理面板</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>常规设置</span>
+        </button>
+        <button class="nav-item" data-tab="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>翻译历史</span>
+        </button>
+        <button class="nav-item" data-tab="stats">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>用量统计</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="connection-badge" id="connectionBadge">
+          <span class="badge-dot"></span>
+          <span id="badgeText">未检测</span>
+        </div>
+        <span class="version">v1.1.0</span>
+      </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main">
+      <!-- ========== 设置页 ========== -->
+      <section class="tab-panel active" id="panel-settings">
+        <header class="page-header">
+          <div>
+            <h2>常规设置</h2>
+            <p>配置 AI 服务与翻译偏好</p>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>API 配置</h3>
+            <span class="card-subtitle">兼容 OpenAI 协议的服务</span>
+          </div>
+          <div class="card-body">
+            <div class="form-group">
+              <label for="apiKey">API Key</label>
+              <div class="input-wrap">
+                <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off">
+                <button class="input-action" id="toggleApiKey" title="显示/隐藏">👁</button>
+              </div>
+              <span class="hint">密钥仅保存在本地浏览器中</span>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="baseUrl">Base URL</label>
+                <input type="text" id="baseUrl" placeholder="https://api.openai.com/v1" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label for="model">模型名称</label>
+                <input type="text" id="model" placeholder="gpt-4o-mini" autocomplete="off">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>翻译语言</h3>
+            <span class="card-subtitle">支持中英互译</span>
+          </div>
+          <div class="card-body">
+            <div class="language-picker">
+              <div class="lang-box">
+                <label>源语言</label>
+                <select id="sourceLang">
+                  <option value="auto">🔍 自动检测</option>
+                  <option value="zh">🇨🇳 中文</option>
+                  <option value="en">🇬🇧 English</option>
+                </select>
+              </div>
+              <button class="swap-btn" id="swapLang" title="交换语言">⇄</button>
+              <div class="lang-box">
+                <label>目标语言</label>
+                <select id="targetLang">
+                  <option value="zh">🇨🇳 中文</option>
+                  <option value="en">🇬🇧 English</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button class="btn btn-ghost" id="btnTest">测试连接</button>
+          <button class="btn btn-primary" id="btnSave">保存设置</button>
+        </div>
+      </section>
+
+      <!-- ========== 历史页 ========== -->
+      <section class="tab-panel" id="panel-history">
+        <header class="page-header">
+          <div>
+            <h2>翻译历史</h2>
+            <p>查看最近的翻译与总结记录</p>
+          </div>
+          <button class="btn btn-danger-ghost" id="btnClearHistory">清空历史</button>
+        </header>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="historySearch" placeholder="搜索原文或译文...">
+          </div>
+          <select id="historyFilter">
+            <option value="all">全部类型</option>
+            <option value="translate">翻译</option>
+            <option value="summary">总结</option>
+          </select>
+        </div>
+
+        <div class="history-list" id="historyList"></div>
+      </section>
+
+      <!-- ========== 统计页 ========== -->
+      <section class="tab-panel" id="panel-stats">
+        <header class="page-header">
+          <div>
+            <h2>用量统计</h2>
+            <p>Token 消耗与使用情况</p>
+          </div>
+          <button class="btn btn-ghost" id="btnResetStats">重置统计</button>
+        </header>
+
+        <div class="stat-cards">
+          <div class="stat-card">
+            <div class="stat-icon icon-blue">📊</div>
+            <div class="stat-info">
+              <span class="stat-label">总 Token 消耗</span>
+              <span class="stat-value" id="statTotalTokens">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon icon-green">↩</div>
+            <div class="stat-info">
+              <span class="stat-label">翻译次数</span>
+              <span class="stat-value" id="statTranslations">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon icon-purple">📝</div>
+            <div class="stat-info">
+              <span class="stat-label">总结次数</span>
+              <span class="stat-value" id="statSummaries">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Token 明细</h3>
+          </div>
+          <div class="card-body">
+            <div class="token-breakdown">
+              <div class="token-item">
+                <span>输入 Token (Prompt)</span>
+                <strong id="statPromptTokens">0</strong>
+              </div>
+              <div class="token-bar"><div class="token-bar-fill bar-blue" id="barPrompt"></div></div>
+              <div class="token-item">
+                <span>输出 Token (Completion)</span>
+                <strong id="statCompletionTokens">0</strong>
+              </div>
+              <div class="token-bar"><div class="token-bar-fill bar-green" id="barCompletion"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>最近 7 天用量</h3>
+          </div>
+          <div class="card-body">
+            <div class="chart" id="usageChart"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 确认对话框 -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal">
+      <h3 id="confirmTitle">确认操作</h3>
+      <p id="confirmMessage">确定要继续吗？</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="confirmCancel">取消</button>
+        <button class="btn btn-danger" id="confirmOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

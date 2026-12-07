@@ -19,6 +19,7 @@ const els = {
   statusDot: $('statusDot'),
   statusText: $('statusText'),
   toggleApiKey: $('toggleApiKey'),
+  btnDashboard: $('btnDashboard'),
 };
 
 // ======================== Toast 提示 ========================
@@ -169,6 +170,11 @@ async function sendToActiveTab(message) {
     showToast('操作失败: ' + e.message, 'error');
   }
 }
+
+els.btnDashboard.addEventListener('click', () => {
+  chrome.runtime.openOptionsPage();
+  window.close();
+});
 
 els.btnTranslatePage.addEventListener('click', () => {
   sendToActiveTab({ type: 'TRANSLATE_PAGE' });

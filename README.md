@@ -8,6 +8,17 @@
 - **全页面翻译**：一键翻译整个网页内容，支持恢复原文
 - **网页总结**：AI 自动提取并总结网页核心内容
 - **右键菜单**：支持通过右键菜单快速使用各项功能
+- **管理面板**：集中管理配置、语言设置、翻译历史与 Token 消耗统计
+
+### 管理面板
+
+通过 Popup 中的「打开管理面板」按钮进入，或在 `chrome://extensions/` 中点击插件的「扩展程序选项」。包含四个模块：
+
+- **常规设置**：配置 API Key、Base URL、模型，切换源语言与目标语言（支持一键互换）
+- **翻译历史**：查看最近的翻译与总结记录（最多 200 条），支持搜索、类型筛选、复制结果、删除单条和清空
+- **用量统计**：展示 Token 总消耗、输入/输出明细、翻译/总结次数及最近 7 天用量图表
+
+历史和统计数据存储在本地（`chrome.storage.local`），最大 200 条历史记录。
 
 ## 安装
 
@@ -42,8 +53,9 @@ manifest.json          # Manifest V3 配置
 ├── background/        # Service Worker（API 调用、右键菜单、消息通信）
 ├── content/           # 内容脚本（页面交互、DOM 操作）
 ├── popup/             # 弹窗页面（设置配置、快捷操作）
+├── dashboard/         # 管理面板（设置、历史、统计）
 ├── icons/             # 插件图标
-└── scripts/           # 辅助脚本（图标生成）
+└── scripts/           # 辅助脚本（测试、图标生成）
 ```
 
 ## 运行测试
@@ -61,7 +73,8 @@ python scripts/test_api.py
 
 # 端到端浏览器测试（需先安装 puppeteer-core，并修改脚本中的 EDGE_PATH 为本机浏览器路径）
 npm install puppeteer-core --no-save
-node scripts/e2e_test.js
+node scripts/e2e_test.js       # 核心功能测试
+node scripts/dashboard_test.js # 管理面板测试
 ```
 
 ## 兼容性

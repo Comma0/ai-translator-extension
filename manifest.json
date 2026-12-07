@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AI 翻译助手",
-  "version": "1.0.0",
-  "description": "支持全页面翻译、划词翻译、网页总结的 AI 翻译插件，兼容 OpenAI 协议。",
+  "version": "1.1.0",
+  "description": "支持全页面翻译、划词翻译、网页总结的 AI 翻译插件，兼容 OpenAI 协议，提供管理面板查看历史与用量。",
   "permissions": [
     "storage",
     "activeTab",
@@ -22,6 +22,10 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     }
+  },
+  "options_ui": {
+    "page": "dashboard/dashboard.html",
+    "open_in_tab": true
   },
   "icons": {
     "16": "icons/icon16.png",

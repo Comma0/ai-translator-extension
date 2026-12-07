@@ -173,6 +173,34 @@ body {
   background: var(--warning);
 }
 
+/* ===== 管理面板入口 ===== */
+.dashboard-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  font-family: inherit;
+  transition: all 0.2s;
+}
+
+.dashboard-link:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.dashboard-icon { font-size: 15px; }
+.dashboard-arrow { margin-left: auto; font-size: 16px; opacity: 0.6; }
+
 /* ===== 设置面板 ===== */
 .settings-panel {
   display: none;

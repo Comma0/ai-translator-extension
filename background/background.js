@@ -22,6 +22,82 @@ async function saveConfig(config) {
   await chrome.storage.sync.set({ aiTranslatorConfig: config });
 }
 
+// ======================== 历史记录与统计存储 ========================
+
+const MAX_HISTORY = 200;
+
+const DEFAULT_STATS = {
+  totalTokens: 0,
+  promptTokens: 0,
+  completionTokens: 0,
+  translations: 0,
+  summaries: 0,
+  byDay: {}
+};
+
+async function getHistory() {
+  const stored = await chrome.storage.local.get('aiTranslatorHistory');
+  return stored.aiTranslatorHistory || [];
+}
+
+async function addHistory(entry) {
+  const history = await getHistory();
+  history.unshift({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    timestamp: Date.now(),
+    ...entry
+  });
+  await chrome.storage.local.set({ aiTranslatorHistory: history.slice(0, MAX_HISTORY) });
+}
+
+async function deleteHistory(id) {
+  const history = await getHistory();
+  await chrome.storage.local.set({
+    aiTranslatorHistory: history.filter(item => item.id !== id)
+  });
+}
+
+async function clearHistory() {
+  await chrome.storage.local.set({ aiTranslatorHistory: [] });
+}
+
+async function getStats() {
+  const stored = await chrome.storage.local.get('aiTranslatorStats');
+  return { ...DEFAULT_STATS, ...(stored.aiTranslatorStats || {}) };
+}
+
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+async function recordUsage(usage) {
+  if (!usage) return;
+  const stats = await getStats();
+  const prompt = usage.prompt_tokens || 0;
+  const completion = usage.completion_tokens || 0;
+  const total = usage.total_tokens != null ? usage.total_tokens : (prompt + completion);
+
+  stats.promptTokens += prompt;
+  stats.completionTokens += completion;
+  stats.totalTokens += total;
+
+  const key = todayKey();
+  stats.byDay[key] = (stats.byDay[key] || 0) + total;
+
+  await chrome.storage.local.set({ aiTranslatorStats: stats });
+}
+
+async function incrementCounter(field) {
+  const stats = await getStats();
+  if (field in stats) stats[field] += 1;
+  await chrome.storage.local.set({ aiTranslatorStats: stats });
+}
+
+async function resetStats() {
+  await chrome.storage.local.set({ aiTranslatorStats: { ...DEFAULT_STATS, byDay: {} } });
+}
+
 // ======================== OpenAI 兼容 API 客户端 ========================
 
 /**
@@ -60,13 +136,17 @@ async function chatCompletion(config, messages, options = {}) {
   }
 
   const data = await resp.json();
+  // 记录 Token 消耗（测试连接不记录，避免污染统计）
+  if (options.recordUsage !== false && data.usage) {
+    await recordUsage(data.usage);
+  }
   return data.choices?.[0]?.message?.content?.trim() || '';
 }
 
 /**
  * 翻译文本
  */
-async function translateText(text, config) {
+async function translateText(text, config, options = {}) {
   const targetLangName = config.targetLang === 'zh' ? '中文' : '英文';
   const sourceLangName = config.sourceLang === 'auto' ? '自动检测' : (config.sourceLang === 'zh' ? '中文' : '英文');
 
@@ -77,10 +157,23 @@ async function translateText(text, config) {
 
   const userPrompt = `请将以下${sourceLangName}文本翻译为${targetLangName}：\n\n${text}`;
 
-  return await chatCompletion(config, [
+  const result = await chatCompletion(config, [
     { role: 'system', content: systemPrompt },
     { role: 'user', content: userPrompt }
   ], { temperature: 0.2 });
+
+  if (options.recordHistory !== false) {
+    await addHistory({
+      type: 'translate',
+      source: text,
+      result,
+      sourceLang: config.sourceLang,
+      targetLang: config.targetLang
+    });
+    await incrementCounter('translations');
+  }
+
+  return result;
 }
 
 /**
@@ -106,32 +199,44 @@ async function translateBatch(texts, config) {
     { role: 'user', content: userPrompt }
   ], { temperature: 0.2, maxTokens: 4000 });
 
+  let results = null;
   try {
     // 尝试从结果中提取 JSON 数组
     let jsonStr = result.trim();
     // 去除可能的 markdown 代码块标记
     jsonStr = jsonStr.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
     const translated = JSON.parse(jsonStr);
-    if (Array.isArray(translated) && translated.length === texts.length) {
-      return translated.map(t => String(t));
-    }
-    // 数量不匹配时，尝试逐个回退
     if (Array.isArray(translated)) {
-      return texts.map((_, i) => String(translated[i] ?? texts[i]));
+      results = translated.length === texts.length
+        ? translated.map(t => String(t))
+        : texts.map((_, i) => String(translated[i] ?? texts[i]));
     }
   } catch (e) {
     // JSON 解析失败，回退到逐条翻译
   }
 
-  // 回退：逐条翻译
-  const results = [];
-  for (const text of texts) {
-    try {
-      results.push(await translateText(text, config));
-    } catch (e) {
-      results.push(text); // 翻译失败保留原文
+  if (!results) {
+    results = [];
+    for (const text of texts) {
+      try {
+        results.push(await translateText(text, config, { recordHistory: false }));
+      } catch (e) {
+        results.push(text); // 翻译失败保留原文
+      }
     }
   }
+
+  // 整页翻译记录为一条汇总历史（避免每翻译一段就产生一条记录）
+  await addHistory({
+    type: 'translate',
+    source: texts.join('\n'),
+    result: results.join('\n'),
+    sourceLang: config.sourceLang,
+    targetLang: config.targetLang,
+    batch: true
+  });
+  await incrementCounter('translations');
+
   return results;
 }
 
@@ -149,10 +254,21 @@ async function summarizePage(title, content, config) {
 
   const userPrompt = `请总结以下网页内容：\n\n标题：${title}\n\n正文内容：\n${content}`;
 
-  return await chatCompletion(config, [
+  const result = await chatCompletion(config, [
     { role: 'system', content: systemPrompt },
     { role: 'user', content: userPrompt }
   ], { temperature: 0.4, maxTokens: 2000 });
+
+  await addHistory({
+    type: 'summary',
+    source: title,
+    result,
+    sourceLang: config.sourceLang,
+    targetLang: config.targetLang
+  });
+  await incrementCounter('summaries');
+
+  return result;
 }
 
 // ======================== 右键菜单 ========================
@@ -213,7 +329,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         const testConfig = request.config || config;
         const result = await chatCompletion(testConfig, [
           { role: 'user', content: '请回复"连接成功"四个字。' }
-        ], { temperature: 0, maxTokens: 20 });
+        ], { temperature: 0, maxTokens: 20, recordUsage: false });
         sendResponse({ success: true, message: result });
         return;
       }
@@ -233,6 +349,37 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       if (request.type === 'API_SUMMARIZE') {
         const result = await summarizePage(request.title, request.content, config);
         sendResponse({ success: true, summary: result });
+        return;
+      }
+
+      // ===== 管理面板相关 =====
+      if (request.type === 'GET_HISTORY') {
+        const history = await getHistory();
+        sendResponse({ success: true, history });
+        return;
+      }
+
+      if (request.type === 'DELETE_HISTORY') {
+        await deleteHistory(request.id);
+        sendResponse({ success: true });
+        return;
+      }
+
+      if (request.type === 'CLEAR_HISTORY') {
+        await clearHistory();
+        sendResponse({ success: true });
+        return;
+      }
+
+      if (request.type === 'GET_STATS') {
+        const stats = await getStats();
+        sendResponse({ success: true, stats });
+        return;
+      }
+
+      if (request.type === 'RESET_STATS') {
+        await resetStats();
+        sendResponse({ success: true });
         return;
       }
 
