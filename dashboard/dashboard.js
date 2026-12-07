@@ -27,9 +27,49 @@ const els = {
   confirmMessage: $('confirmMessage'),
   confirmCancel: $('confirmCancel'),
   confirmOk: $('confirmOk'),
+  sourceTrigger: $('sourceTrigger'),
+  targetTrigger: $('targetTrigger'),
+  sourceDropdown: $('sourceDropdown'),
+  targetDropdown: $('targetDropdown'),
+  sourceMenu: $('sourceMenu'),
+  targetMenu: $('targetMenu'),
+  sourceOptions: $('sourceOptions'),
+  targetOptions: $('targetOptions'),
+  sourceFlag: $('sourceFlag'),
+  targetFlag: $('targetFlag'),
+  sourceName: $('sourceName'),
+  targetName: $('targetName'),
 };
 
 let allHistory = [];
+
+// 语言数据
+const LANGUAGES = [
+  { code: 'auto', name: '自动检测', flag: '🔍' },
+  { code: 'zh', name: '简体中文', flag: '🇨🇳' },
+  { code: 'zh-TW', name: '繁体中文', flag: '🇹🇼' },
+  { code: 'en', name: '英语', flag: '🇬🇧' },
+  { code: 'ja', name: '日语', flag: '🇯🇵' },
+  { code: 'ko', name: '韩语', flag: '🇰🇷' },
+  { code: 'fr', name: '法语', flag: '🇫🇷' },
+  { code: 'de', name: '德语', flag: '🇩🇪' },
+  { code: 'es', name: '西班牙语', flag: '🇪🇸' },
+  { code: 'pt', name: '葡萄牙语', flag: '🇵🇹' },
+  { code: 'ru', name: '俄语', flag: '🇷🇺' },
+  { code: 'it', name: '意大利语', flag: '🇮🇹' },
+  { code: 'ar', name: '阿拉伯语', flag: '🇸🇦' },
+  { code: 'hi', name: '印地语', flag: '🇮🇳' },
+  { code: 'th', name: '泰语', flag: '🇹🇭' },
+  { code: 'vi', name: '越南语', flag: '🇻🇳' },
+  { code: 'id', name: '印尼语', flag: '🇮🇩' },
+  { code: 'tr', name: '土耳其语', flag: '🇹🇷' },
+  { code: 'nl', name: '荷兰语', flag: '🇳🇱' },
+  { code: 'pl', name: '波兰语', flag: '🇵🇱' }
+];
+
+function getLang(code) {
+  return LANGUAGES.find(l => l.code === code) || LANGUAGES[0];
+}
 
 // ===== 工具函数 =====
 function sendMessage(message) {
@@ -94,7 +134,93 @@ async function loadConfig() {
     els.model.value = c.model || '';
     els.sourceLang.value = c.sourceLang || 'auto';
     els.targetLang.value = c.targetLang || 'zh';
+    updateLangTriggers();
   }
+}
+
+// 更新语言选择器显示
+function updateLangTriggers() {
+  const src = getLang(els.sourceLang.value);
+  const tgt = getLang(els.targetLang.value);
+  els.sourceFlag.textContent = src.flag;
+  els.sourceName.textContent = src.name;
+  els.targetFlag.textContent = tgt.flag;
+  els.targetName.textContent = tgt.name;
+}
+
+// 渲染语言选项列表
+function renderLangOptions(type, filter = '') {
+  const container = type === 'source' ? els.sourceOptions : els.targetOptions;
+  const currentValue = type === 'source' ? els.sourceLang.value : els.targetLang.value;
+  const keyword = filter.trim().toLowerCase();
+
+  const langs = LANGUAGES.filter(l => {
+    if (type === 'target' && l.code === 'auto') return false; // 目标语言不能自动检测
+    if (!keyword) return true;
+    return l.name.toLowerCase().includes(keyword) || l.code.toLowerCase().includes(keyword);
+  });
+
+  container.innerHTML = langs.map(l => `
+    <div class="lang-option ${l.code === currentValue ? 'selected' : ''}" data-code="${l.code}">
+      <span class="option-flag">${l.flag}</span>
+      <span class="option-name">${l.name}</span>
+      <span class="option-code">${l.code}</span>
+    </div>`).join('');
+
+  container.querySelectorAll('.lang-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      const select = type === 'source' ? els.sourceLang : els.targetLang;
+      select.value = opt.dataset.code;
+      updateLangTriggers();
+      closeAllLangMenus();
+    });
+  });
+}
+
+function closeAllLangMenus() {
+  els.sourceDropdown.classList.remove('open');
+  els.targetDropdown.classList.remove('open');
+}
+
+// 初始化语言下拉菜单
+function initLangDropdowns() {
+  renderLangOptions('source');
+  renderLangOptions('target');
+
+  els.sourceTrigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const wasOpen = els.sourceDropdown.classList.contains('open');
+    closeAllLangMenus();
+    if (!wasOpen) {
+      els.sourceDropdown.classList.add('open');
+      renderLangOptions('source');
+      els.sourceMenu.querySelector('.lang-search').focus();
+    }
+  });
+
+  els.targetTrigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const wasOpen = els.targetDropdown.classList.contains('open');
+    closeAllLangMenus();
+    if (!wasOpen) {
+      els.targetDropdown.classList.add('open');
+      renderLangOptions('target');
+      els.targetMenu.querySelector('.lang-search').focus();
+    }
+  });
+
+  document.querySelectorAll('.lang-search').forEach(input => {
+    input.addEventListener('input', () => {
+      renderLangOptions(input.dataset.menu, input.value);
+    });
+    input.addEventListener('click', e => e.stopPropagation());
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!els.sourceDropdown.contains(e.target) && !els.targetDropdown.contains(e.target)) {
+      closeAllLangMenus();
+    }
+  });
 }
 
 function collectConfig() {
@@ -150,15 +276,16 @@ els.toggleApiKey.addEventListener('click', () => {
 });
 
 els.swapLang.addEventListener('click', () => {
-  if (els.sourceLang.value === 'auto') {
-    // 自动检测时，把目标语言设为源语言
-    els.sourceLang.value = els.targetLang.value === 'zh' ? 'en' : 'zh';
+  const source = els.sourceLang.value;
+  const target = els.targetLang.value;
+  if (source === 'auto') {
+    els.sourceLang.value = target;
     els.targetLang.value = 'zh';
   } else {
-    const tmp = els.sourceLang.value;
-    els.sourceLang.value = els.targetLang.value;
-    els.targetLang.value = tmp;
+    els.sourceLang.value = target;
+    els.targetLang.value = source;
   }
+  updateLangTriggers();
 });
 
 function setBadge(type, text) {
@@ -242,10 +369,7 @@ function renderHistory() {
 }
 
 function langName(code) {
-  if (code === 'auto') return '自动';
-  if (code === 'zh') return '中文';
-  if (code === 'en') return '英文';
-  return code || '自动';
+  return getLang(code).name;
 }
 
 function escapeHtml(str) {
@@ -321,4 +445,6 @@ els.btnResetStats.addEventListener('click', () => {
 });
 
 // ===== 初始化 =====
+initLangDropdowns();
+updateLangTriggers();
 loadConfig();

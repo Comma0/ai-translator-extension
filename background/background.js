@@ -13,6 +13,34 @@ const DEFAULT_CONFIG = {
   sourceLang: 'auto'
 };
 
+// 支持的语言映射（用于生成 AI 提示词）
+const LANG_NAMES = {
+  auto: '自动检测',
+  zh: '简体中文',
+  'zh-TW': '繁体中文',
+  en: '英语',
+  ja: '日语',
+  ko: '韩语',
+  fr: '法语',
+  de: '德语',
+  es: '西班牙语',
+  pt: '葡萄牙语',
+  ru: '俄语',
+  it: '意大利语',
+  ar: '阿拉伯语',
+  hi: '印地语',
+  th: '泰语',
+  vi: '越南语',
+  id: '印尼语',
+  tr: '土耳其语',
+  nl: '荷兰语',
+  pl: '波兰语'
+};
+
+function langName(code) {
+  return LANG_NAMES[code] || code || '自动检测';
+}
+
 async function getConfig() {
   const stored = await chrome.storage.sync.get('aiTranslatorConfig');
   return { ...DEFAULT_CONFIG, ...(stored.aiTranslatorConfig || {}) };
@@ -147,8 +175,8 @@ async function chatCompletion(config, messages, options = {}) {
  * 翻译文本
  */
 async function translateText(text, config, options = {}) {
-  const targetLangName = config.targetLang === 'zh' ? '中文' : '英文';
-  const sourceLangName = config.sourceLang === 'auto' ? '自动检测' : (config.sourceLang === 'zh' ? '中文' : '英文');
+  const targetLangName = langName(config.targetLang);
+  const sourceLangName = langName(config.sourceLang);
 
   const systemPrompt = `你是一个专业翻译引擎。请将用户提供的文本翻译为${targetLangName}。要求：
 1. 仅输出翻译结果，不要包含任何解释、注释或额外说明。
@@ -182,7 +210,7 @@ async function translateText(text, config, options = {}) {
 async function translateBatch(texts, config) {
   if (!texts || texts.length === 0) return [];
 
-  const targetLangName = config.targetLang === 'zh' ? '中文' : '英文';
+  const targetLangName = langName(config.targetLang);
 
   // 使用 JSON 数组格式进行批量翻译，便于解析
   const systemPrompt = `你是一个专业翻译引擎。请将用户提供的 JSON 数组中的每一段文本翻译为${targetLangName}。
@@ -244,7 +272,7 @@ async function translateBatch(texts, config) {
  * 总结网页内容
  */
 async function summarizePage(title, content, config) {
-  const targetLangName = config.targetLang === 'zh' ? '中文' : '英文';
+  const targetLangName = langName(config.targetLang);
 
   const systemPrompt = `你是一个专业的内容总结助手。请对用户提供的网页内容进行总结。要求：
 1. 用${targetLangName}输出。

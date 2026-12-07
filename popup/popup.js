@@ -20,7 +20,25 @@ const els = {
   statusText: $('statusText'),
   toggleApiKey: $('toggleApiKey'),
   btnDashboard: $('btnDashboard'),
+  sourceLang: $('sourceLang'),
+  targetLang: $('targetLang'),
+  sourceFlag: $('sourceFlag'),
+  targetFlag: $('targetFlag'),
+  swapLang: $('swapLang'),
 };
+
+// 语言旗帜映射
+const LANG_FLAGS = {
+  auto: '🔍', zh: '🇨🇳', 'zh-TW': '🇹🇼', en: '🇬🇧', ja: '🇯🇵', ko: '🇰🇷',
+  fr: '🇫🇷', de: '🇩🇪', es: '🇪🇸', pt: '🇵🇹', ru: '🇷🇺', it: '🇮🇹',
+  ar: '🇸🇦', hi: '🇮🇳', th: '🇹🇭', vi: '🇻🇳', id: '🇮🇩', tr: '🇹🇷',
+  nl: '🇳🇱', pl: '🇵🇱'
+};
+
+function updateFlags() {
+  els.sourceFlag.textContent = LANG_FLAGS[els.sourceLang.value] || '🔍';
+  els.targetFlag.textContent = LANG_FLAGS[els.targetLang.value] || '🌐';
+}
 
 // ======================== Toast 提示 ========================
 function showToast(message, type = 'info') {
@@ -54,6 +72,7 @@ async function loadConfig() {
     els.model.value = c.model || '';
     els.targetLang.value = c.targetLang || 'zh';
     els.sourceLang.value = c.sourceLang || 'auto';
+    updateFlags();
     updateStatus();
   }
 }
@@ -200,6 +219,23 @@ els.toggleApiKey.addEventListener('click', () => {
   } else {
     input.type = 'password';
   }
+});
+
+// ======================== 语言选择事件 ========================
+els.sourceLang.addEventListener('change', updateFlags);
+els.targetLang.addEventListener('change', updateFlags);
+
+els.swapLang.addEventListener('click', () => {
+  const source = els.sourceLang.value;
+  const target = els.targetLang.value;
+  if (source === 'auto') {
+    els.sourceLang.value = target;
+    els.targetLang.value = 'zh';
+  } else {
+    els.sourceLang.value = target;
+    els.targetLang.value = source;
+  }
+  updateFlags();
 });
 
 // ======================== 输入时更新状态 ========================

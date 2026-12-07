@@ -127,10 +127,38 @@ async function main() {
     console.log('  配置回显:', cfgOk ? '正确' : JSON.stringify(cfg));
     results.push(['设置页配置回显', cfgOk]);
 
-    // 6. 测试语言互换
-    console.log('\n[6] 测试语言互换...');
-    await dash.select('#sourceLang', 'en');
-    await dash.select('#targetLang', 'zh');
+    // 6. 测试语言下拉菜单与互换
+    console.log('\n[6] 测试语言选择器...');
+    // 打开源语言下拉
+    await dash.click('#sourceTrigger');
+    await sleep(200);
+    const menuOpen = await dash.$eval('#sourceDropdown', el => el.classList.contains('open'));
+    const optionCount = await dash.$$eval('#sourceOptions .lang-option', els => els.length);
+    console.log(`  下拉菜单打开: ${menuOpen}, 选项数: ${optionCount}`);
+    results.push(['语言下拉菜单', menuOpen && optionCount === 20]);
+
+    // 搜索功能
+    await dash.type('.lang-search[data-menu="source"]', '日语');
+    await sleep(200);
+    const searchOptions = await dash.$$eval('#sourceOptions .lang-option', els => els.length);
+    console.log('  搜索"日语"结果数:', searchOptions);
+    results.push(['语言搜索', searchOptions === 1]);
+
+    // 选择日语
+    await dash.click('#sourceOptions .lang-option');
+    await sleep(200);
+    const selectedLang = await dash.evaluate(() => ({
+      value: document.getElementById('sourceLang').value,
+      name: document.getElementById('sourceName').textContent
+    }));
+    console.log('  选择后:', JSON.stringify(selectedLang));
+    results.push(['语言选择', selectedLang.value === 'ja' && selectedLang.name === '日语']);
+
+    // 测试互换
+    await dash.evaluate(() => {
+      document.getElementById('sourceLang').value = 'en';
+      document.getElementById('targetLang').value = 'zh';
+    });
     await dash.click('#swapLang');
     const swapped = await dash.evaluate(() => ({
       source: document.getElementById('sourceLang').value,
@@ -138,9 +166,12 @@ async function main() {
     }));
     console.log('  互换后:', `${swapped.source} -> ${swapped.target}`);
     results.push(['语言互换', swapped.source === 'zh' && swapped.target === 'en']);
+
     // 恢复配置
-    await dash.select('#sourceLang', 'auto');
-    await dash.select('#targetLang', 'zh');
+    await dash.evaluate(() => {
+      document.getElementById('sourceLang').value = 'auto';
+      document.getElementById('targetLang').value = 'zh';
+    });
     await dash.click('#btnSave');
     await sleep(300);
 
