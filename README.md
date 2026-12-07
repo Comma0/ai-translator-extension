@@ -59,8 +59,21 @@ manifest.json          # Manifest V3 配置
 ├── content/           # 内容脚本（页面交互、DOM 操作）
 ├── popup/             # 弹窗页面（设置配置、快捷操作）
 ├── dashboard/         # 管理面板（设置、历史、统计）
+├── docs/              # 官方宣传网站（静态页面）
 ├── icons/             # 插件图标
 └── scripts/           # 辅助脚本（测试、图标生成）
+```
+
+## 官方宣传网站
+
+`docs/` 目录包含一款深色科技风的静态宣传网站（Lingua AI），支持手机与电脑端响应式布局，展示产品介绍、三大核心功能、工作原理与安装指南。
+
+本地预览：
+
+```bash
+cd docs
+python -m http.server 8099
+# 浏览器访问 http://localhost:8099
 ```
 
 ## 运行测试
